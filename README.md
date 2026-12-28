@@ -29,7 +29,7 @@ Hazır açar faylı (.json) PDF-lərlə birlikdə seçilir və PDF-in SHA-256 iz
 İmtahanları yalnız admin və paneldə yazılan e-poçtlar (`admin/access`) açır. Cavab açarı şagirdə imtahanı bitirəndən sonra görünür.
 
 ## İşlətmək
-`npx http-server -c-1 .` və ya istənilən statik server. `firebaseConfig` boşdursa və ya ünvanda `?demo` varsa, sınaq rejimi açılır və məlumat yalnız brauzerdə qalır.
+`npx http-server -c-1 .` və ya istənilən statik server. `firebaseConfig` boşdursa və ya ünvanda `?demo` varsa (yalnız localhost), sınaq rejimi açılır və məlumat yalnız brauzerdə qalır.
 Yoxlama: `npm test`
 
 ## İmtahan modelləri

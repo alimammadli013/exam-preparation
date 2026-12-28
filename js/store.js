@@ -1,7 +1,9 @@
 // Məlumat qatı. Firebase və sınaq (demo) rejimi eyni funksiyaları verir.
 import { firebaseConfig } from "./config.js";
 
-export const isDemo = !firebaseConfig || new URLSearchParams(location.search).has("demo");
+// Sınaq rejimində hamı adminin görünüşünü görür, ona görə ?demo yalnız yerli kompüterdə işləyir, yayımlanmış saytda yox.
+const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+export const isDemo = !firebaseConfig || (local && new URLSearchParams(location.search).has("demo"));
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 async function firebaseStore() {
