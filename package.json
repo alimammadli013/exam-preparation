@@ -1,0 +1,1 @@
+{ "name": "qebul-hazirliq", "private": true, "type": "module", "scripts": { "test": "node --test tests/exam.test.mjs", "start": "http-server -c-1 -p 5173 ." } }
