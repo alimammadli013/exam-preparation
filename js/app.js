@@ -3,6 +3,7 @@ import { MODELS, LETTERS, TYPES, KINDS, MAX_Q, kindOf, buildExam, buildTopicTest
 import { openStore, isDemo, newId } from "./store.js";
 import { app, $, esc, rich, typeset, toast, ask, fmtTime, fmtDate, saving } from "./ui.js";
 import { adminView } from "./admin.js";
+import { examList, examView, attemptView, drawExam, stopClock, loadRun, clearRun } from "./exams.js";
 
 export const S = { store: null, user: undefined, topics: [], questions: {}, texts: {}, mine: [], all: null, settings: {} };
 export { app };
@@ -24,19 +25,20 @@ const saveTest = () => { try { test ? localStorage.setItem(TKEY, JSON.stringify(
 // ---------- ünvanlar ----------
 export const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 export async function route() {
-  clearInterval(timer);
+  clearInterval(timer); stopClock();
   speechSynthesis?.cancel();
   const no = ++viewNo;
   const [view, a, b] = location.hash.replace(/^#\/?/, "").split("-").map(decodeURIComponent);
   nav(view);
   if (!S.user) return S.user === null ? loginView() : undefined;
-  const views = { fenler: home, fenn: subject, test: testView, netice: resultView, neticeler: history, panel: adminView };
+  const views = { fenler: home, fenn: subject, test: testView, netice: resultView, neticeler: history, panel: adminView, imtahanlar: examList, imtahan: examView, cavab: attemptView };
   const fn = (view === "fenn" && !SUBJECTS[a]) || (view === "panel" && !S.user.admin) ? home : views[view] || home;
   try {
     const html = await fn(a, b);
     if (no !== viewNo || html == null) return;
     app.innerHTML = html;
     if (view === "test") drawTest();
+    if (view === "imtahan") drawExam();
     await typeset(app);
   } catch (e) {
     console.error(e);
@@ -46,7 +48,7 @@ export async function route() {
 }
 function nav(v) {
   const l = (h, t, on) => `<a href="#${h}" class="${on ? "on" : ""}">${t}</a>`;
-  $("#nav").innerHTML = !S.user ? "" : l("fenler", "Fənlər", ["", "fenler", "fenn", "test"].includes(v)) + l("neticeler", "Nəticələrim", ["neticeler", "netice"].includes(v)) +
+  $("#nav").innerHTML = !S.user ? "" : l("fenler", "Fənlər", ["", "fenler", "fenn", "test"].includes(v)) + l("imtahanlar", "İmtahanlar", ["imtahanlar", "imtahan", "cavab"].includes(v)) + l("neticeler", "Nəticələrim", ["neticeler", "netice"].includes(v)) +
     (S.user.admin ? l("panel", "İdarə paneli", v === "panel") : "") + (isDemo ? "" : `<button data-act="logout">Çıxış</button>`);
 }
 function loginView() {
@@ -236,7 +238,7 @@ const acts = {
       if (!/popup-closed|cancelled/.test(e.code || "")) toast(e.code === "auth/popup-blocked" ? "Brauzer giriş pəncərəsini blokladı. Bu sayt üçün pəncərələrə icazə ver." : "Giriş alınmadı. Linki WhatsApp və ya Instagram içində açmısansa, Chrome və ya Safari-də aç.", 9000);
     }
   },
-  logout: async () => { if (await ask("Hesabdan çıxırsan?", "Yarımçıq testin varsa, silinəcək.", "Çıx")) { test = null; saveTest(); S.store.signOut(); } },
+  logout: async () => { if (await ask("Hesabdan çıxırsan?", "Yarımçıq testin və ya imtahanın varsa, silinəcək.", "Çıx")) { test = null; saveTest(); clearRun(); S.store.signOut(); } },
   exam: (b) => {
     const s = b.dataset.s, model = modelId(s), x = buildExam(MODELS[model], S.questions[s], S.texts[s]);
     start({ s, mode: "exam", model, full: x.full, ids: x.ids, title: `${SUBJECTS[s].name}, ümumi test` });
@@ -289,10 +291,11 @@ addEventListener("pagehide", saveTest);
     if (u) {
       try {
         const [topics, mine, settings] = await Promise.all([S.store.list("topics"), S.store.myResults(u.uid), S.store.list("settings")]);
-        Object.assign(S, { topics, mine: mine.sort((a, b) => b.at - a.at), settings: settings.find((x) => x.id === "exam") || {}, questions: {}, texts: {}, all: null });
+        Object.assign(S, { topics, mine: mine.sort((a, b) => b.at - a.at), settings: settings.find((x) => x.id === "exam") || {}, questions: {}, texts: {}, all: null, exams: null, attempts: null, allAttempts: null });
       } catch (e) { console.error(e); toast("Məlumat yüklənmədi. İnterneti yoxla və səhifəni yenilə.", 9000); }
       try { test = JSON.parse(localStorage.getItem(TKEY)); } catch {}
       if (test && (test.uid !== u.uid || !SUBJECTS[test.s])) test = null;
+      loadRun(u.uid);
     }
     S.user = u; route();
   });

@@ -11,6 +11,23 @@ Qəbul imtahanı formatında testlər: riyaziyyat, fizika, ingilis və rus dili.
 - `firestore.rules`: bazanın icazələri. Yapışdırmazdan əvvəl `ADMIN_EMAIL` yerinə adminin Gmail ünvanını kiçik hərflərlə yaz. Ünvanı bu repoya yazma.
 - `vendor/katex`: düsturlar (MIT lisenziyası)
 
+- `js/exams.js`: bütöv imtahanlar (kitabça və cavab vərəqi); `js/exam-admin.js`: PDF yükləmək; `js/key.js`: cavab açarı və şablonlar
+- `vendor/pdfjs/`: PDF səhifələrini brauzerdə şəklə çevirir
+
+## Bütöv imtahanlar
+
+İdarə paneli → İmtahanlar → **Fayl seç**. Bir neçə PDF birlikdə seçilə bilər. Səhifələr brauzerdə şəklə çevrilib Firestore-da saxlanılır, bu repoya düşmür. PDF və cavab açarlarını repoya əlavə etmə.
+
+Açarın yazılışı: `1:B 2:C 4:TFFT 42:B,E 41:A–E 25:1,3 70:256 72:2.5 75:– 76:*12`
+
+- `25:1,3` bir neçə bəndin seçimi, `72:2.5` onluq kəsr (nöqtə ilə), `70:0.5;1/2` bir neçə düzgün yazılış
+- `42:B,E` hər iki variant düz, `41:A–E` ləğv olunmuş sual
+- `75:–` yazılı sual, `76:*12` yazılı sual və nümunə cavabı
+
+Hazır açar faylı (.json) PDF-lərlə birlikdə seçilir və PDF-in SHA-256 izinə görə tutuşdurulur: `{"exams":[{"sha":"…","tpl":"bur11","title":"…","skip":[1,16],"src":"…","keys":["1:B …","27:D …","57:B …"]}]}`. Şablonlar: `bur11`, `bur9`, `blok1`.
+
+İmtahanları yalnız admin və paneldə yazılan e-poçtlar (`admin/access`) açır. Cavab açarı şagirdə imtahanı bitirəndən sonra görünür.
+
 ## İşlətmək
 `npx http-server -c-1 .` və ya istənilən statik server. `firebaseConfig` boşdursa və ya ünvanda `?demo` varsa, sınaq rejimi açılır və məlumat yalnız brauzerdə qalır.
 Yoxlama: `npm test`

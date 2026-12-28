@@ -3,6 +3,7 @@ import { SUBJECTS } from "./config.js";
 import { MODELS, TYPES, LETTERS, KINDS, kindOf, validate, topicStats } from "./exam.js";
 import { newId, isDemo } from "./store.js";
 import { S, route, go, loadSubject, topicsOf, topicName, rightAnswer, resultLine, statRows } from "./app.js";
+import { examsTab } from "./exam-admin.js";
 import { app, $, esc, rich, typeset, toast, ask, saving } from "./ui.js";
 
 const f = { s: Object.keys(SUBJECTS)[0], topic: "", text: "", who: "" };
@@ -13,9 +14,9 @@ const topicOpts = (sel, first) => (first ? `<option value="">${first}</option>` 
 
 export async function adminView(tab = "suallar") {
   await loadSubject(f.s);
-  const tabs = { suallar: "Suallar", movzular: "Mövzular", metnler: "Mətnlər", neticeler: "Nəticələr", parametrler: "Parametrlər" };
+  const tabs = { imtahanlar: "İmtahanlar", suallar: "Suallar", movzular: "Mövzular", metnler: "Mətnlər", neticeler: "Nəticələr", parametrler: "Parametrlər" };
   if (!tabs[tab]) tab = "suallar";
-  const body = await { suallar: questions, movzular: topics, metnler: texts, neticeler: results, parametrler: settings }[tab]();
+  const body = await { imtahanlar: examsTab, suallar: questions, movzular: topics, metnler: texts, neticeler: results, parametrler: settings }[tab]();
   return `<div id="adm"><h1>İdarə paneli</h1><div class="tabs">${Object.entries(tabs).map(([k, v]) => `<a href="#panel-${k}" class="${k === tab ? "on" : ""}">${v}</a>`).join("")}</div>${body}</div>`;
 }
 const subjPick = (extra = "") => `<div class="filters"><select data-f="s" aria-label="Fənn">${subjOpts()}</select>${extra}</div>`;

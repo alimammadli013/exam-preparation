@@ -7,6 +7,13 @@ service cloud.firestore {
         && request.auth.token.email.lower() in ['ADMIN_EMAIL'];
     }
 
+    // İmtahan kitabçalarını yalnız admin və paneldə yazdığı e-poçtlar görür.
+    function isMember() {
+      return isAdmin() || (signedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admin/access)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/admin/access).data.emails);
+    }
+
     // Sual bazası: daxil olan oxuyur, yalnız admin dəyişir.
     match /topics/{id}    { allow read: if signedIn(); allow write: if isAdmin(); }
     match /questions/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
@@ -14,7 +21,28 @@ service cloud.firestore {
     match /settings/{id}  { allow read: if signedIn(); allow write: if isAdmin(); }
 
     // Sayt bu sənədi oxuya bilirsə, istifadəçi admindir.
-    match /admin/{id} { allow get: if isAdmin(); }
+    match /admin/{id} {
+      allow get: if isAdmin();
+      allow write: if isAdmin() && id == 'access';
+    }
+
+    match /exams/{id} { allow read: if isMember(); allow write: if isAdmin(); }
+    match /pages/{id} { allow read: if isMember(); allow write: if isAdmin(); }
+    // Cavab açarı: şagirdə yalnız həmin imtahanı təhvil verəndən sonra açılır.
+    match /keys/{id} {
+      allow get: if isAdmin() || (isMember() && exists(/databases/$(database)/documents/attempts/$(request.auth.uid + '_' + id)));
+      allow write: if isAdmin();
+    }
+    match /attempts/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isMember()
+        && request.resource.data.uid == request.auth.uid
+        && (id == request.auth.uid + '_' + request.resource.data.exam
+            || id.matches(request.auth.uid + '_' + request.resource.data.exam + '_[a-z0-9]+'))
+        && request.resource.data.grades.size() == 0
+        && request.resource.data.ans.size() <= 200;
+      allow update, delete: if isAdmin();
+    }
 
     // Nəticələr: şagird yalnız özününkünü yaradır və görür, bal yazmağı isə yalnız admin edir.
     match /results/{id} {

@@ -27,7 +27,7 @@ async function firebaseStore() {
         if (!u) return cb(null);
         let admin = false;
         try { await F.getDoc(F.doc(db, "admin", "me")); admin = true; } catch (e) { if (e.code !== "permission-denied") console.warn(e); }
-        cb({ uid: u.uid, name: u.displayName || u.email, admin });
+        cb({ uid: u.uid, name: u.displayName || u.email, email: u.email, admin });
       });
     },
     signIn: () => U.signInWithPopup(auth, new U.GoogleAuthProvider()),
@@ -37,6 +37,10 @@ async function firebaseStore() {
     myResults: (uid) => col("results", F.where("uid", "==", uid)),
     allResults: () => col("results", F.orderBy("at", "desc"), F.limit(500)),
     set: (name, id, data) => F.setDoc(F.doc(db, name, id), data),
+    get: async (name, id) => { const d = await F.getDoc(F.doc(db, name, id)); return d.exists() ? { ...d.data(), id } : null; },
+    mine: (name, uid) => col(name, F.where("uid", "==", uid)),
+    putPage: (exam, n, bytes) => F.setDoc(F.doc(db, "pages", `${exam}_${n}`), { exam, n, img: F.Bytes.fromUint8Array(bytes) }),
+    async getPage(exam, n) { const d = await F.getDoc(F.doc(db, "pages", `${exam}_${n}`)); return d.exists() ? d.data().img.toUint8Array() : null; },
     update: (name, id, data) => F.updateDoc(F.doc(db, name, id), data),
     remove: (name, id) => F.deleteDoc(F.doc(db, name, id)),
     async setMany(name, items) {
@@ -55,6 +59,7 @@ function demoStore() {
   try { mem = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
   const all = (name) => Object.entries(mem[name] || {}).map(([id, d]) => ({ ...structuredClone(d), id }));
+  const pages = new Map();
   const put = (name, id, d) => { (mem[name] ??= {})[id] = structuredClone(d); };
   return {
     onUser: (cb) => cb({ uid: "demo", name: "Sınaq", admin: true }),
@@ -64,6 +69,10 @@ function demoStore() {
     myResults: async () => all("results"),
     allResults: async () => all("results").sort((a, b) => b.at - a.at),
     set: async (n, id, d) => { put(n, id, d); save(); },
+    get: async (n, id) => all(n).find((x) => x.id === id) || null,
+    mine: async (n) => all(n),
+    putPage: async (exam, n, bytes) => { pages.set(`${exam}_${n}`, bytes); },
+    getPage: async (exam, n) => pages.get(`${exam}_${n}`) || null,
     update: async (n, id, d) => { put(n, id, { ...(mem[n]?.[id] || {}), ...d }); save(); },
     remove: async (n, id) => { delete mem[n]?.[id]; save(); },
     setMany: async (n, items) => { items.forEach(({ id, ...d }) => put(n, id, d)); save(); },
